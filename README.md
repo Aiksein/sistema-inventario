@@ -82,3 +82,5 @@ Más información en `seguridad/documentacion-seguridad.md`.
 El proyecto permitió implementar un sistema de inventario web en AWS, incorporando herramientas de infraestructura como código, monitoreo, pruebas automatizadas y seguridad.
 
 También permitió aplicar conocimientos relacionados con servicios en la nube y prácticas DevOps en un caso práctico.
+
+Prueba de integración automática con AWS CodeBuild.
