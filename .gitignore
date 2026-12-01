@@ -1,0 +1,28 @@
+
+# Credenciales y configuraciones sensibles
+.env
+.env.*
+!.env.example
+.aws/
+credentials
+credentials.*
+
+# Claves privadas y certificados
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Archivos locales y temporales
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Dependencias
+vendor/
+
+# Archivos de editores
+.vscode/
+.idea/
