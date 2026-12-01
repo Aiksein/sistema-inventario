@@ -200,26 +200,33 @@ También se configuró AWS CloudTrail mediante el trail `Trail-Sistema-Inventari
 La estructura principal del proyecto es la siguiente:
 
 ```text
+## 10. Estructura del repositorio
+
+La organización del repositorio GitHub es la siguiente:
+
+```text
 sistema-inventario/
 │
 ├── Aplicacion/
 │   ├── index.php
 │   └── inventory_functions.php
 │
+├── Monitoreo/
+│   └── amazon-cloudwatch-agent.json
+│
 ├── Tests/
 │   └── test_inventory.php
 │
-├── Infraestructura/
-│   └── template.yaml
-│
-├── monitoreo/
+├── infraestructura/
+│   └── s3-inventario.yaml
 │
 ├── seguridad/
 │   └── documentacion-seguridad.md
 │
-├── buildspec.yml
 ├── .gitignore
-└── README.md
+├── README.md
+├── buildspec.yml
+└── template.yaml
 ```
 
 ## 11. Ejecución de las pruebas
