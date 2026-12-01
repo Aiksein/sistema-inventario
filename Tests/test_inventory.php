@@ -1,9 +1,13 @@
+
 <?php
 
 // Pruebas automatizadas del sistema de inventario
 
 function cargarProductos($archivo) {
-    if (!file_exists($archivo)) return [];
+    if (!file_exists($archivo)) {
+        return [];
+    }
+
     $datos = json_decode(file_get_contents($archivo), true);
     return is_array($datos) ? $datos : [];
 }
@@ -14,10 +18,20 @@ function guardarProductos($archivo, $productos) {
         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
     );
 
+    if ($json === false) {
+        return false;
+    }
+
     return file_put_contents($archivo, $json, LOCK_EX) !== false;
 }
 
+// Crear archivo temporal para las pruebas
 $archivo = tempnam(sys_get_temp_dir(), 'inventario_test_');
+
+if ($archivo === false) {
+    echo "[ERROR] No se pudo crear el archivo temporal.\n";
+    exit(1);
+}
 
 $pruebas = 0;
 $aprobadas = 0;
@@ -55,22 +69,39 @@ $cargados = cargarProductos($archivo);
 verificar("Cargar producto guardado", count($cargados) === 1);
 
 // Prueba 4: detectar stock bajo
-$bajoStock = $cargados[0]["stock"] <= $cargados[0]["minimo"];
+$producto = $cargados[0] ?? [];
+$bajoStock = isset($producto["stock"], $producto["minimo"])
+    && $producto["stock"] <= $producto["minimo"];
+
 verificar("Detectar producto con bajo stock", $bajoStock);
 
 // Prueba 5: actualizar producto
-$cargados[0]["stock"] = 10;
-guardarProductos($archivo, $cargados);
-$actualizados = cargarProductos($archivo);
+$actualizacionGuardada = false;
+$actualizacionCorrecta = false;
 
-verificar("Actualizar stock del producto", $actualizados[0]["stock"] === 10);
+if (isset($cargados[0])) {
+    $cargados[0]["stock"] = 10;
+
+    $actualizacionGuardada = guardarProductos($archivo, $cargados);
+
+    if ($actualizacionGuardada) {
+        $actualizados = cargarProductos($archivo);
+
+        $actualizacionCorrecta = isset($actualizados[0]["stock"])
+            && $actualizados[0]["stock"] === 10;
+    }
+}
+
+verificar("Actualizar stock del producto", $actualizacionCorrecta);
 
 // Prueba 6: eliminar producto
-$actualizados = [];
-guardarProductos($archivo, $actualizados);
+$eliminacionGuardada = guardarProductos($archivo, []);
 $final = cargarProductos($archivo);
 
-verificar("Eliminar producto", $final === []);
+verificar(
+    "Eliminar producto",
+    $eliminacionGuardada && $final === []
+);
 
 // Resumen
 echo "\nResultado: $aprobadas de $pruebas pruebas aprobadas.\n";
