@@ -2,30 +2,11 @@
 <?php
 
 // Pruebas automatizadas del sistema de inventario
+// Se utilizan las mismas funciones que ocupa la aplicación real.
 
-function cargarProductos($archivo) {
-    if (!file_exists($archivo)) {
-        return [];
-    }
+require_once __DIR__ . '/../Aplicacion/inventory_functions.php';
 
-    $datos = json_decode(file_get_contents($archivo), true);
-    return is_array($datos) ? $datos : [];
-}
-
-function guardarProductos($archivo, $productos) {
-    $json = json_encode(
-        $productos,
-        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
-    );
-
-    if ($json === false) {
-        return false;
-    }
-
-    return file_put_contents($archivo, $json, LOCK_EX) !== false;
-}
-
-// Crear archivo temporal para las pruebas
+// Crear archivo temporal para realizar las pruebas
 $archivo = tempnam(sys_get_temp_dir(), 'inventario_test_');
 
 if ($archivo === false) {
@@ -33,9 +14,13 @@ if ($archivo === false) {
     exit(1);
 }
 
+// Eliminar el archivo inicial para probar un inventario inexistente
+unlink($archivo);
+
 $pruebas = 0;
 $aprobadas = 0;
 
+// Función para verificar los resultados
 function verificar($nombre, $resultado) {
     global $pruebas, $aprobadas;
 
@@ -49,53 +34,83 @@ function verificar($nombre, $resultado) {
     }
 }
 
-// Prueba 1: inventario inicialmente vacío
+// PRUEBA 1: Inventario inicialmente vacío
 $productos = cargarProductos($archivo);
-verificar("Inventario inicial vacío", $productos === []);
 
-// Prueba 2: guardar un producto
+verificar(
+    "Inventario inicial vacío",
+    $productos === []
+);
+
+// PRUEBA 2: Manejo de archivo JSON inválido
+file_put_contents($archivo, '{contenido incorrecto');
+
+$productosInvalidos = cargarProductos($archivo);
+
+verificar(
+    "Manejo de archivo JSON inválido",
+    $productosInvalidos === []
+);
+
+// PRUEBA 3: Guardar un producto
 $productos[] = [
-    "id" => 1,
+    "id" => "producto_test_1",
     "nombre" => "Producto de prueba",
     "categoria" => "General",
     "stock" => 3,
     "minimo" => 5
 ];
 
-verificar("Guardar producto", guardarProductos($archivo, $productos));
+$guardado = guardarProductos($archivo, $productos);
 
-// Prueba 3: cargar producto guardado
+verificar(
+    "Guardar producto",
+    $guardado
+);
+
+// PRUEBA 4: Cargar producto guardado
 $cargados = cargarProductos($archivo);
-verificar("Cargar producto guardado", count($cargados) === 1);
 
-// Prueba 4: detectar stock bajo
+verificar(
+    "Cargar producto guardado",
+    count($cargados) === 1 &&
+    $cargados[0]["nombre"] === "Producto de prueba"
+);
+
+// PRUEBA 5: Detectar producto con bajo stock
 $producto = $cargados[0] ?? [];
+
 $bajoStock = isset($producto["stock"], $producto["minimo"])
     && $producto["stock"] <= $producto["minimo"];
 
-verificar("Detectar producto con bajo stock", $bajoStock);
+verificar(
+    "Detectar producto con bajo stock",
+    $bajoStock
+);
 
-// Prueba 5: actualizar producto
-$actualizacionGuardada = false;
+// PRUEBA 6: Actualizar stock del producto
 $actualizacionCorrecta = false;
 
 if (isset($cargados[0])) {
     $cargados[0]["stock"] = 10;
 
-    $actualizacionGuardada = guardarProductos($archivo, $cargados);
-
-    if ($actualizacionGuardada) {
+    if (guardarProductos($archivo, $cargados)) {
         $actualizados = cargarProductos($archivo);
 
-        $actualizacionCorrecta = isset($actualizados[0]["stock"])
-            && $actualizados[0]["stock"] === 10;
+        $actualizacionCorrecta =
+            isset($actualizados[0]["stock"]) &&
+            $actualizados[0]["stock"] === 10;
     }
 }
 
-verificar("Actualizar stock del producto", $actualizacionCorrecta);
+verificar(
+    "Actualizar stock del producto",
+    $actualizacionCorrecta
+);
 
-// Prueba 6: eliminar producto
+// PRUEBA 7: Eliminar producto
 $eliminacionGuardada = guardarProductos($archivo, []);
+
 $final = cargarProductos($archivo);
 
 verificar(
@@ -103,13 +118,18 @@ verificar(
     $eliminacionGuardada && $final === []
 );
 
-// Resumen
+// Eliminar archivo temporal
+if (file_exists($archivo)) {
+    unlink($archivo);
+}
+
+// Mostrar resumen
 echo "\nResultado: $aprobadas de $pruebas pruebas aprobadas.\n";
 
-unlink($archivo);
-
 if ($aprobadas !== $pruebas) {
+    echo "Algunas pruebas no finalizaron correctamente.\n";
     exit(1);
 }
 
 echo "Todas las pruebas finalizaron correctamente.\n";
+
