@@ -2,6 +2,8 @@
 <?php
 session_start();
 
+require_once __DIR__ . '/inventory_functions.php';
+
 $archivo = '/var/www/inventario-data/products.json';
 
 if (!isset($_SESSION['csrf'])) {
