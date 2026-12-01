@@ -226,7 +226,6 @@ sistema-inventario/
 ├── .gitignore
 ├── README.md
 ├── buildspec.yml
-└── template.yaml
 ```
 
 ## 11. Ejecución de las pruebas
